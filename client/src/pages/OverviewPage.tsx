@@ -35,7 +35,7 @@ export function OverviewPage() {
             <Server className="h-4 w-4 text-sunset-500" />
           </div>
           <p className="mt-3 text-xl font-semibold text-white">
-            {isLoading ? 'Checking...' : isError ? 'Offline' : health?.service ?? 'sunsetops-api'}
+            {isLoading ? 'Checking...' : isError ? 'Offline' : (health?.service ?? 'sunsetops-api')}
           </p>
           <p className="mt-1 text-xs text-slate-400">
             {health ? `Environment: ${health.environment} · v${health.version}` : 'GET /api/health'}
@@ -50,7 +50,11 @@ export function OverviewPage() {
             <Database className="h-4 w-4 text-sunset-500" />
           </div>
           <p className="mt-3 text-xl font-semibold text-white capitalize">
-            {isLoading ? 'Checking...' : isError ? 'Unavailable' : health?.database.status ?? 'unknown'}
+            {isLoading
+              ? 'Checking...'
+              : isError
+                ? 'Unavailable'
+                : (health?.database.status ?? 'unknown')}
           </p>
           <p className="mt-1 text-xs text-slate-400">
             {health?.database.name
@@ -70,7 +74,9 @@ export function OverviewPage() {
             {isLoading ? 'Checking...' : health ? `${health.uptimeSeconds}s` : '—'}
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            {health ? `Last checked ${new Date(health.timestamp).toLocaleTimeString()}` : 'No telemetry'}
+            {health
+              ? `Last checked ${new Date(health.timestamp).toLocaleTimeString()}`
+              : 'No telemetry'}
           </p>
         </div>
       </section>

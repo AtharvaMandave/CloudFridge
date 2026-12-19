@@ -20,7 +20,11 @@ export const envSchema = z.object({
       (value) => value.startsWith('mongodb://') || value.startsWith('mongodb+srv://'),
       'MONGODB_URI must start with mongodb:// or mongodb+srv://',
     ),
-  CLIENT_ORIGIN: z.string().trim().min(1, 'CLIENT_ORIGIN cannot be empty').default('http://localhost:5173'),
+  CLIENT_ORIGIN: z
+    .string()
+    .trim()
+    .min(1, 'CLIENT_ORIGIN cannot be empty')
+    .default('http://localhost:5173'),
   LOG_LEVEL: logLevelSchema.default('info'),
 });
 

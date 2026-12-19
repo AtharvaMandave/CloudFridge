@@ -2,9 +2,10 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { parseEnv } from '../src/config/env';
+import entryApp from '../src/index';
 
 describe('GET /api/health', () => {
-  it('returns 200 ok when MongoDB is connected', async () => {
+  it('returns 200 ok with db=connected when MongoDB is connected', async () => {
     const app = createApp({
       environment: 'test',
       getDbHealth: () => ({
@@ -21,6 +22,7 @@ describe('GET /api/health', () => {
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.body).toMatchObject({
       status: 'ok',
+      db: 'connected',
       service: 'sunsetops-api',
       version: '0.1.0',
       environment: 'test',
@@ -34,7 +36,7 @@ describe('GET /api/health', () => {
     expect(typeof response.body.uptimeSeconds).toBe('number');
   });
 
-  it('returns 503 degraded when MongoDB is disconnected', async () => {
+  it('returns 500 error with explanatory message when MongoDB is disconnected', async () => {
     const app = createApp({
       environment: 'test',
       getDbHealth: () => ({
@@ -46,15 +48,27 @@ describe('GET /api/health', () => {
 
     const response = await request(app).get('/api/health');
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(500);
     expect(response.body).toMatchObject({
-      status: 'degraded',
+      status: 'error',
+      db: 'disconnected',
       service: 'sunsetops-api',
       database: {
         status: 'disconnected',
         readyState: 0,
         name: null,
       },
+    });
+    expect(response.body.error).toMatch(/disconnected/i);
+  });
+
+  it('exports the Express app from src/index.ts without side effects for Supertest', async () => {
+    const response = await request(entryApp).get('/api/health');
+
+    expect(response.status).toBe(500);
+    expect(response.body).toMatchObject({
+      status: 'error',
+      db: 'disconnected',
     });
   });
 

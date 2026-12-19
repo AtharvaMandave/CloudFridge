@@ -1,11 +1,12 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
-import type { DatabaseHealth } from './config/database';
 import { createErrorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFoundHandler';
 import { createRequestLogger } from './middleware/requestLogger';
 import { createApiRouter } from './routes';
+import type { GraphDataLoader } from './services/dependencyGraph.service';
+import type { DatabaseHealth } from './utils/db';
 import { createLogger, type Logger } from './utils/logger';
 
 export interface CreateAppOptions {
@@ -13,6 +14,7 @@ export interface CreateAppOptions {
   clientOrigin?: string;
   logger?: Logger;
   getDbHealth?: () => DatabaseHealth;
+  graphDataLoader?: GraphDataLoader;
 }
 
 /**
@@ -40,6 +42,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
     }),
   );
   app.use(express.json({ limit: '1mb' }));
+  app.use(express.urlencoded({ extended: true }));
   app.use(createRequestLogger(logger));
 
   app.use(
@@ -47,6 +50,8 @@ export function createApp(options: CreateAppOptions = {}): Express {
     createApiRouter({
       environment,
       getDbHealth: options.getDbHealth,
+      graphDataLoader: options.graphDataLoader,
+      logger,
     }),
   );
 
@@ -55,3 +60,6 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   return app;
 }
+
+export const app = createApp();
+export default app;

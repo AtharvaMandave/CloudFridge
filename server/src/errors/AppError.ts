@@ -28,7 +28,10 @@ export class AppError extends Error {
     return new AppError(message, 404, 'NOT_FOUND');
   }
 
-  static serviceUnavailable(message = 'Service temporarily unavailable', details?: unknown): AppError {
+  static serviceUnavailable(
+    message = 'Service temporarily unavailable',
+    details?: unknown,
+  ): AppError {
     return new AppError(message, 503, 'SERVICE_UNAVAILABLE', details);
   }
 }

@@ -1,7 +1,7 @@
 import type http from 'node:http';
-import { createApp } from './app';
-import { connectDatabase, disconnectDatabase } from './config/database';
+import app, { createApp } from './app';
 import { loadEnv } from './config/env';
+import { closeDB, connectDB } from './utils/db';
 import { createLogger } from './utils/logger';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -18,15 +18,15 @@ async function startServer(): Promise<void> {
     port: env.PORT,
   });
 
-  await connectDatabase(env.MONGODB_URI, logger);
+  await connectDB(env.MONGODB_URI, { logger });
 
-  const app = createApp({
+  const runtimeApp = createApp({
     environment: env.NODE_ENV,
     clientOrigin: env.CLIENT_ORIGIN,
     logger,
   });
 
-  const server: http.Server = app.listen(env.PORT, () => {
+  const server: http.Server = runtimeApp.listen(env.PORT, () => {
     logger.info('SunsetOps API server listening', {
       port: env.PORT,
       healthEndpoint: `http://localhost:${env.PORT}/api/health`,
@@ -61,7 +61,7 @@ async function startServer(): Promise<void> {
       });
       logger.info('HTTP server closed');
 
-      await disconnectDatabase(logger);
+      await closeDB(logger);
       clearTimeout(forceExitTimer);
       process.exit(0);
     } catch (error) {
@@ -96,16 +96,21 @@ async function startServer(): Promise<void> {
   });
 }
 
-startServer().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(
-    JSON.stringify({
-      timestamp: new Date().toISOString(),
-      level: 'error',
-      service: 'sunsetops-api',
-      message: 'Failed to start SunsetOps API server',
-      error: message,
-    }),
-  );
-  process.exit(1);
-});
+if (require.main === module) {
+  startServer().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        level: 'error',
+        service: 'sunsetops-api',
+        message: 'Failed to start SunsetOps API server',
+        error: message,
+      }),
+    );
+    process.exit(1);
+  });
+}
+
+export { app };
+export default app;

@@ -1,4 +1,4 @@
-import type { LogLevel } from './env';
+import type { LogLevel } from '../config/env';
 
 const LOG_LEVEL_WEIGHT: Record<LogLevel, number> = {
   debug: 10,
@@ -35,7 +35,11 @@ export function createLogger(options: CreateLoggerOptions = {}): Logger {
   const pretty = options.pretty ?? false;
   const threshold = LOG_LEVEL_WEIGHT[level];
 
-  const emit = (entryLevel: Exclude<LogLevel, 'silent'>, message: string, meta?: LogMetadata): void => {
+  const emit = (
+    entryLevel: Exclude<LogLevel, 'silent'>,
+    message: string,
+    meta?: LogMetadata,
+  ): void => {
     if (LOG_LEVEL_WEIGHT[entryLevel] < threshold) {
       return;
     }

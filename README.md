@@ -9,6 +9,7 @@ All assessments are strictly advisory and require human review. SunsetOps never 
 ## Current Status
 
 **Phase 1 — Project Foundation** is implemented:
+
 - Modular MERN + TypeScript monorepo (`client/` and `server/` npm workspaces)
 - Express API with `GET /api/health`, Helmet, CORS, Zod env/request validation, structured logging, centralized error handling, and graceful shutdown
 - React + Vite + TypeScript dashboard shell with Tailwind CSS, React Router, TanStack Query, Axios, and Lucide icons
@@ -59,20 +60,21 @@ See [docs/architecture.md](docs/architecture.md) for detailed module responsibil
 
 ## Root Scripts
 
-| Script | Description |
-| --- | --- |
-| `npm run dev` | Run `server` and `client` concurrently in watch mode |
-| `npm run build` | Compile TypeScript backend and build Vite frontend bundle |
-| `npm run test` | Run Vitest suites across `server` and `client` |
-| `npm run typecheck` | Run strict `tsc --noEmit` across `server` and `client` |
-| `npm run lint` | Run ESLint across `server` and `client` |
-| `npm run format` | Format codebase with Prettier |
-| `npm run format:check` | Check formatting without modifying files |
-| `npm run verify` | Run `typecheck`, `lint`, `test`, and `build` sequentially |
+| Script                 | Description                                               |
+| ---------------------- | --------------------------------------------------------- |
+| `npm run dev`          | Run `server` and `client` concurrently in watch mode      |
+| `npm run build`        | Compile TypeScript backend and build Vite frontend bundle |
+| `npm run test`         | Run Vitest suites across `server` and `client`            |
+| `npm run typecheck`    | Run strict `tsc --noEmit` across `server` and `client`    |
+| `npm run lint`         | Run ESLint across `server` and `client`                   |
+| `npm run format`       | Format codebase with Prettier                             |
+| `npm run format:check` | Check formatting without modifying files                  |
+| `npm run verify`       | Run `typecheck`, `lint`, `test`, and `build` sequentially |
 
 ## Health Endpoint
 
 `GET /api/health`
 
 Returns HTTP `200` (`status: "ok"`) when MongoDB is connected, or HTTP `503` (`status: "degraded"`) when MongoDB is not connected, along with database state, service version, environment, timestamp, and process uptime.
+
 # CloudFridge

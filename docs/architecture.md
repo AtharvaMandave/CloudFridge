@@ -1,6 +1,6 @@
 # SunsetOps Architecture (Phase 1 Foundation)
 
-**Tagline:** *Know before you decommission.*
+**Tagline:** _Know before you decommission._
 
 SunsetOps is built as a **maintainable modular monolith** using TypeScript across both the React client and the Express/Mongoose API server.
 
@@ -13,27 +13,29 @@ SunsetOps is built as a **maintainable modular monolith** using TypeScript acros
 
 ## Directory Responsibilities
 
-| Directory / File | Responsibility |
-| --- | --- |
-| `client/` | React + Vite + TypeScript frontend dashboard styled with Tailwind CSS. Manages routing (`react-router-dom`), server-state caching (`@tanstack/react-query`), HTTP requests (`axios`), and UI icons (`lucide-react`). |
-| `server/` | Node.js + Express + TypeScript backend API using Mongoose for MongoDB persistence, Zod for request/env validation, Helmet and CORS for HTTP security, structured logging, and centralized error handling. |
-| `samples/` | Sanitized sample inputs (service dependency graphs, runtime traffic logs, and monitoring coverage records) for local development, demos, and integration testing. |
-| `docs/` | Architecture notes, domain decision records, API contracts, and operational guides. |
-| `scripts/` | Repository helper scripts (e.g., future sample seeding, environment checks, or verification helpers). |
-| `.github/` | GitHub Actions CI workflows (`ci.yml`) automating type checking, linting, testing, and production builds. |
-| `package.json` | Root npm workspace configuration providing unified scripts for development, testing, linting, formatting, type checking, and builds. |
+| Directory / File | Responsibility                                                                                                                                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client/`        | React + Vite + TypeScript frontend dashboard styled with Tailwind CSS. Manages routing (`react-router-dom`), server-state caching (`@tanstack/react-query`), HTTP requests (`axios`), and UI icons (`lucide-react`). |
+| `server/`        | Node.js + Express + TypeScript backend API using Mongoose for MongoDB persistence, Zod for request/env validation, Helmet and CORS for HTTP security, structured logging, and centralized error handling.            |
+| `samples/`       | Sanitized sample inputs (service dependency graphs, runtime traffic logs, and monitoring coverage records) for local development, demos, and integration testing.                                                    |
+| `docs/`          | Architecture notes, domain decision records, API contracts, and operational guides.                                                                                                                                  |
+| `scripts/`       | Repository helper scripts (e.g., future sample seeding, environment checks, or verification helpers).                                                                                                                |
+| `.github/`       | GitHub Actions CI workflows (`ci.yml`) automating type checking, linting, testing, and production builds.                                                                                                            |
+| `package.json`   | Root npm workspace configuration providing unified scripts for development, testing, linting, formatting, type checking, and builds.                                                                                 |
 
 ## Backend Module Layout (`server/src/`)
 
 ```text
 server/src/
-  app.ts                  # Express app factory (security, CORS, JSON parser, routes, error handlers)
-  server.ts               # Process entrypoint: env load, DB connect, HTTP listen, graceful shutdown
+  analysis/
+    dependencyGraph.ts    # Pure TS dependency graph, reverse BFS impact, cycle detection, React Flow projection
+  app.ts                  # Express app factory & default app export (Helmet, CORS, JSON/urlencoded, logger, routes, error handler)
+  index.ts                # Process entrypoint & Supertest-safe app export (starts only when require.main === module)
   config/
     env.ts                # Zod environment schema and parser
-    database.ts           # Mongoose connection, disconnect, and sanitized health state inspector
   controllers/
     health.controller.ts  # GET /api/health handler reporting API and database readiness
+    graph.controller.ts   # GET /api/graph and GET /api/graph/impact/:serviceId handlers
   errors/
     AppError.ts           # Typed operational error hierarchy
   middleware/
@@ -41,11 +43,29 @@ server/src/
     validateRequest.ts    # Reusable Zod middleware for body, query, and params
     notFoundHandler.ts    # 404 normalization
     errorHandler.ts       # Centralized error serializer (AppError, ZodError, Mongoose errors)
+  models/
+    Service.ts            # Service inventory model & unique serviceId index
+    Dependency.ts         # Declared dependency model & compound indexes
+    TrafficLog.ts         # Observed API traffic model & serviceId+timestamp index
+    Coverage.ts           # Monitoring coverage model & compound indexes
+    EvaluationSnapshot.ts # Advisory-only retirement snapshot model & compound indexes
+    index.ts              # Model barrel exports
   routes/
     index.ts              # Root /api router
-    health.routes.ts      # /api/health route bindings
+    health.ts             # /api/health route bindings
+    graph.ts              # /api/graph and /api/graph/impact/:serviceId routes
+  services/
+    dependencyGraph.service.ts # Batched MongoDB loader orchestrating pure graph analysis
   utils/
+    db.ts                 # Mongoose connectDB (with retry), closeDB, getDbConnectionStatus, getDatabaseHealth
     logger.ts             # Structured JSON / dev-pretty logger
+  validation/
+    service.schema.ts     # Zod schemas for Service payloads and params
+    dependency.schema.ts  # Zod schema for Dependency payloads
+    trafficLog.schema.ts  # Zod schema for TrafficLog payloads
+    coverage.schema.ts    # Zod schema for Coverage payloads
+    evaluationSnapshot.schema.ts # Zod schema enforcing advisory-only human review
+    index.ts              # Validation schema barrel exports
 ```
 
 ## Frontend Module Layout (`client/src/`)
