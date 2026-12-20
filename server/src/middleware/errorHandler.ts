@@ -13,9 +13,28 @@ interface ErrorResponseBody {
   };
 }
 
+function isEntityTooLargeError(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'type' in err &&
+    (err as { type?: unknown }).type === 'entity.too.large'
+  );
+}
+
+function isMongoDuplicateKeyError(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    (err as { code?: unknown }).code === 11000
+  );
+}
+
 /**
  * Centralized Express error-handling middleware.
- * Normalizes operational, validation, and unexpected errors into a consistent JSON shape.
+ * Normalizes operational, validation, payload-limit, and unexpected errors
+ * without exposing stack traces, credentials, or internal collection names.
  */
 export function createErrorHandler(logger: Logger, includeStack = false): ErrorRequestHandler {
   return (err: unknown, req, res, _next) => {
@@ -39,6 +58,14 @@ export function createErrorHandler(logger: Logger, includeStack = false): ErrorR
         path: issue.path.join('.'),
         message: issue.message,
       }));
+    } else if (isEntityTooLargeError(err)) {
+      statusCode = 413;
+      code = 'PAYLOAD_TOO_LARGE';
+      message = 'Request payload exceeds the maximum allowed upload size';
+    } else if (isMongoDuplicateKeyError(err)) {
+      statusCode = 409;
+      code = 'DUPLICATE_RESOURCE';
+      message = 'A record with the same unique identifier already exists';
     } else if (err instanceof mongoose.Error.ValidationError) {
       statusCode = 400;
       code = 'DATABASE_VALIDATION_ERROR';

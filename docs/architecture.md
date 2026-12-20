@@ -28,7 +28,11 @@ SunsetOps is built as a **maintainable modular monolith** using TypeScript acros
 ```text
 server/src/
   analysis/
-    dependencyGraph.ts    # Pure TS dependency graph, reverse BFS impact, cycle detection, React Flow projection
+    dependencyGraph.ts          # Pure TS dependency graph, reverse BFS impact, cycle detection, React Flow projection
+    trafficImportValidation.ts  # Pure TS per-record validation, window checks, duplicate/conflict detection
+    monitoringCoverage.ts       # Pure TS coverage interval merging, gap detection, staleness & import integrity
+    consumerClassification.ts   # Pure TS declared vs undeclared vs unregistered runtime consumer classification
+    assessmentEngine.ts         # Pure TS deterministic retirement decision & comparison engine
   app.ts                  # Express app factory & default app export (Helmet, CORS, JSON/urlencoded, logger, routes, error handler)
   index.ts                # Process entrypoint & Supertest-safe app export (starts only when require.main === module)
   config/
@@ -36,6 +40,9 @@ server/src/
   controllers/
     health.controller.ts  # GET /api/health handler reporting API and database readiness
     graph.controller.ts   # GET /api/graph and GET /api/graph/impact/:serviceId handlers
+    traffic.controller.ts # POST/GET /api/traffic/imports and GET /api/traffic/services/:serviceId
+    coverage.controller.ts # GET /api/coverage/services/:serviceId
+    assessment.controller.ts # POST/GET /api/assessments and /api/assessments/compare
   errors/
     AppError.ts           # Typed operational error hierarchy
   middleware/
@@ -46,16 +53,23 @@ server/src/
   models/
     Service.ts            # Service inventory model & unique serviceId index
     Dependency.ts         # Declared dependency model & compound indexes
-    TrafficLog.ts         # Observed API traffic model & serviceId+timestamp index
-    Coverage.ts           # Monitoring coverage model & compound indexes
+    TrafficLog.ts         # Runtime request log model & project/env/requestId/timestamp indexes
+    TrafficImport.ts      # Traffic import audit history & per-record error summaries
+    Coverage.ts           # Monitoring coverage declaration model & environment/window indexes
     EvaluationSnapshot.ts # Advisory-only retirement snapshot model & compound indexes
     index.ts              # Model barrel exports
   routes/
     index.ts              # Root /api router
     health.ts             # /api/health route bindings
     graph.ts              # /api/graph and /api/graph/impact/:serviceId routes
+    traffic.ts            # /api/traffic/* route bindings
+    coverage.ts           # /api/coverage/* route bindings
+    assessments.ts        # /api/assessments/* route bindings (immutable; no update routes)
   services/
     dependencyGraph.service.ts # Batched MongoDB loader orchestrating pure graph analysis
+    traffic.service.ts         # Traffic ingestion, import history, and MongoDB $facet analytics
+    coverage.service.ts        # Monitoring coverage evaluation orchestrator
+    assessment.service.ts      # Assessment orchestration and immutable snapshot persistence
   utils/
     db.ts                 # Mongoose connectDB (with retry), closeDB, getDbConnectionStatus, getDatabaseHealth
     logger.ts             # Structured JSON / dev-pretty logger
@@ -63,6 +77,8 @@ server/src/
     service.schema.ts     # Zod schemas for Service payloads and params
     dependency.schema.ts  # Zod schema for Dependency payloads
     trafficLog.schema.ts  # Zod schema for TrafficLog payloads
+    trafficImport.schema.ts # Zod schemas for JSON traffic imports, history, analytics, and coverage queries
+    assessment.schema.ts    # Strict Zod schemas for running, listing, and comparing assessments
     coverage.schema.ts    # Zod schema for Coverage payloads
     evaluationSnapshot.schema.ts # Zod schema enforcing advisory-only human review
     index.ts              # Validation schema barrel exports

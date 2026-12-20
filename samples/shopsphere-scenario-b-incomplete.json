@@ -1,0 +1,10 @@
+{
+  "project": "shopsphere",
+  "environment": "production",
+  "monitoringSource": "istio-mesh-simulated-historical",
+  "observationStart": "2026-12-05T00:00:00.000Z",
+  "observationEnd": "2026-12-20T00:00:00.000Z",
+  "coveredServiceIds": ["notification-service"],
+  "coverageComplete": false,
+  "records": []
+}

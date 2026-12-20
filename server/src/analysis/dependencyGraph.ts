@@ -93,6 +93,12 @@ export interface RemovalImpactAnalysis {
   };
 }
 
+export interface ObservedRuntimeEdge {
+  consumerId: string;
+  serviceId: string;
+  requestCount: number;
+}
+
 export interface ReactFlowNodeData {
   serviceId: string;
   label: string;
@@ -100,11 +106,13 @@ export interface ReactFlowNodeData {
   owner?: string;
   environment?: string;
   isRegistered: boolean;
+  nodeKind?: 'registered_service' | 'unknown_consumer';
   impactRole: NodeImpactRole;
   distance: number | null;
   shortestPath: string[] | null;
   inCycle: boolean;
   hasSelfReference: boolean;
+  observedInboundRequests?: number;
 }
 
 export interface ReactFlowNode {
@@ -116,6 +124,8 @@ export interface ReactFlowNode {
 
 export interface ReactFlowEdgeData {
   dependencyType: string;
+  edgeKind?: 'declared' | 'observed' | 'declared_and_observed';
+  observedRequestCount?: number;
   isSelfReference: boolean;
   isInCycle: boolean;
   isOnImpactPath: boolean;
@@ -650,6 +660,8 @@ export function toReactFlowGraph(
       animated: isOnImpactPath || isInCycle,
       data: {
         dependencyType: edge.dependencyType,
+        edgeKind: 'declared',
+        observedRequestCount: 0,
         isSelfReference: edge.isSelfReference,
         isInCycle,
         isOnImpactPath,
@@ -658,6 +670,149 @@ export function toReactFlowGraph(
   });
 
   return { nodes, edges };
+}
+
+/**
+ * Overlays observed runtime edges from traffic telemetry onto an existing React Flow graph,
+ * surfacing unknown runtime consumers and distinguishing declared vs. observed edges.
+ */
+export function mergeObservedEdgesIntoReactFlow(
+  flow: ReactFlowGraph,
+  registeredServiceIds: ReadonlySet<string>,
+  observedEdges: readonly ObservedRuntimeEdge[],
+  targetServiceId?: string,
+): {
+  reactFlow: ReactFlowGraph;
+  unknownRuntimeConsumers: ObservedRuntimeEdge[];
+} {
+  const nodeMap = new Map<string, ReactFlowNode>();
+  const inboundCounts = new Map<string, number>();
+
+  for (const edge of observedEdges) {
+    inboundCounts.set(edge.serviceId, (inboundCounts.get(edge.serviceId) ?? 0) + edge.requestCount);
+  }
+
+  for (const node of flow.nodes) {
+    nodeMap.set(node.id, {
+      ...node,
+      data: {
+        ...node.data,
+        nodeKind: node.data.isRegistered ? 'registered_service' : 'unknown_consumer',
+        observedInboundRequests: inboundCounts.get(node.id) ?? 0,
+      },
+    });
+  }
+
+  const edgeMap = new Map<string, ReactFlowEdge>();
+  for (const edge of flow.edges) {
+    edgeMap.set(edge.id, {
+      ...edge,
+      data: {
+        ...edge.data,
+        edgeKind: edge.data.edgeKind ?? 'declared',
+        observedRequestCount: edge.data.observedRequestCount ?? 0,
+      },
+    });
+  }
+
+  const unknownRuntimeConsumers: ObservedRuntimeEdge[] = [];
+  let extraUnknownIndex = 0;
+
+  for (const obs of observedEdges) {
+    const consumerId = obs.consumerId.trim();
+    const serviceId = obs.serviceId.trim();
+    if (!consumerId || !serviceId) {
+      continue;
+    }
+
+    if (!registeredServiceIds.has(consumerId)) {
+      unknownRuntimeConsumers.push(obs);
+    }
+
+    if (!nodeMap.has(consumerId)) {
+      const isDirectToTarget = Boolean(targetServiceId && serviceId === targetServiceId);
+      nodeMap.set(consumerId, {
+        id: consumerId,
+        type: 'service',
+        position: { x: -260, y: extraUnknownIndex * 120 },
+        data: {
+          serviceId: consumerId,
+          label: consumerId,
+          isRegistered: registeredServiceIds.has(consumerId),
+          nodeKind: registeredServiceIds.has(consumerId)
+            ? 'registered_service'
+            : 'unknown_consumer',
+          impactRole: isDirectToTarget ? 'direct' : 'neutral',
+          distance: isDirectToTarget ? 1 : null,
+          shortestPath: isDirectToTarget ? [consumerId, serviceId] : null,
+          inCycle: false,
+          hasSelfReference: false,
+          observedInboundRequests: inboundCounts.get(consumerId) ?? 0,
+        },
+      });
+      extraUnknownIndex += 1;
+    }
+
+    if (!nodeMap.has(serviceId)) {
+      nodeMap.set(serviceId, {
+        id: serviceId,
+        type: 'service',
+        position: { x: 0, y: extraUnknownIndex * 120 },
+        data: {
+          serviceId,
+          label: serviceId,
+          isRegistered: registeredServiceIds.has(serviceId),
+          nodeKind: registeredServiceIds.has(serviceId) ? 'registered_service' : 'unknown_consumer',
+          impactRole: targetServiceId === serviceId ? 'target' : 'neutral',
+          distance: targetServiceId === serviceId ? 0 : null,
+          shortestPath: null,
+          inCycle: false,
+          hasSelfReference: false,
+          observedInboundRequests: inboundCounts.get(serviceId) ?? 0,
+        },
+      });
+      extraUnknownIndex += 1;
+    }
+
+    const edgeId = `${consumerId}->${serviceId}`;
+    const existingEdge = edgeMap.get(edgeId);
+    if (existingEdge) {
+      edgeMap.set(edgeId, {
+        ...existingEdge,
+        label: `${existingEdge.data.dependencyType} (${obs.requestCount} req)`,
+        data: {
+          ...existingEdge.data,
+          edgeKind: 'declared_and_observed',
+          observedRequestCount: obs.requestCount,
+        },
+      });
+    } else {
+      const isRelevantToTarget = Boolean(targetServiceId && serviceId === targetServiceId);
+      edgeMap.set(edgeId, {
+        id: `observed:${edgeId}`,
+        source: consumerId,
+        target: serviceId,
+        label: `observed (${obs.requestCount} req)`,
+        animated: isRelevantToTarget,
+        data: {
+          dependencyType: 'observed_runtime',
+          edgeKind: 'observed',
+          observedRequestCount: obs.requestCount,
+          isSelfReference: consumerId === serviceId,
+          isInCycle: false,
+          isOnImpactPath: isRelevantToTarget,
+        },
+      });
+    }
+  }
+
+  return {
+    reactFlow: {
+      nodes: Array.from(nodeMap.values()),
+      edges: Array.from(edgeMap.values()),
+    },
+    unknownRuntimeConsumers,
+  };
 }
 
 function mapToRecord(map: Map<string, string[]>): Record<string, string[]> {

@@ -26,6 +26,8 @@ export const envSchema = z.object({
     .min(1, 'CLIENT_ORIGIN cannot be empty')
     .default('http://localhost:5173'),
   LOG_LEVEL: logLevelSchema.default('info'),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).optional(),
+  RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

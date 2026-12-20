@@ -18,10 +18,14 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "npm --workspace=server run typecheck && npm --workspace=client run typecheck",
-    "verify": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "test:e2e": "playwright test",
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "demo:service": "tsx scripts/demo-traffic/demoService.ts",
+    "demo:traffic": "tsx scripts/demo-traffic/generateTraffic.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.66.1",
     "concurrently": "^9.1.0",
     "eslint": "^9.17.0",
     "eslint-plugin-react-hooks": "^5.1.0",

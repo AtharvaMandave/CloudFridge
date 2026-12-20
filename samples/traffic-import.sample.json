@@ -1,0 +1,29 @@
+{
+  "project": "core-platform",
+  "environment": "production",
+  "monitoringSource": "api-gateway",
+  "observationStart": "2026-12-10T00:00:00.000Z",
+  "observationEnd": "2026-12-12T00:00:00.000Z",
+  "coveredServiceIds": ["billing-v1", "orders-api"],
+  "coverageComplete": true,
+  "records": [
+    {
+      "requestId": "req-sample-001",
+      "timestamp": "2026-12-10T09:15:00.000Z",
+      "sourceServiceId": "orders-api",
+      "targetServiceId": "billing-v1",
+      "method": "POST",
+      "endpoint": "/v1/charges",
+      "statusCode": 201
+    },
+    {
+      "requestId": "req-sample-002",
+      "timestamp": "2026-12-11T14:22:10.000Z",
+      "sourceServiceId": "legacy-reporting-cron",
+      "targetServiceId": "billing-v1",
+      "method": "GET",
+      "endpoint": "/v1/invoices",
+      "statusCode": 200
+    }
+  ]
+}

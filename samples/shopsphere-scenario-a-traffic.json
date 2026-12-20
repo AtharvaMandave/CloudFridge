@@ -1,0 +1,47 @@
+{
+  "project": "shopsphere",
+  "environment": "production",
+  "monitoringSource": "api-gateway-simulated-historical",
+  "observationStart": "2026-12-05T00:00:00.000Z",
+  "observationEnd": "2026-12-20T00:00:00.000Z",
+  "coveredServiceIds": ["payment-v1", "payment-v2", "inventory-service"],
+  "coverageComplete": true,
+  "records": [
+    {
+      "requestId": "shopsphere-file-a-001",
+      "timestamp": "2026-12-08T10:00:00.000Z",
+      "sourceServiceId": "mobile-app-v1",
+      "targetServiceId": "payment-v1",
+      "method": "POST",
+      "endpoint": "/v1/payments/charge",
+      "statusCode": 200
+    },
+    {
+      "requestId": "shopsphere-file-a-002",
+      "timestamp": "2026-12-12T14:30:00.000Z",
+      "sourceServiceId": "refund-worker",
+      "targetServiceId": "payment-v1",
+      "method": "POST",
+      "endpoint": "/v1/payments/refund",
+      "statusCode": 200
+    },
+    {
+      "requestId": "shopsphere-file-a-003",
+      "timestamp": "2026-12-18T09:15:00.000Z",
+      "sourceServiceId": "external-partner-pos",
+      "targetServiceId": "payment-v1",
+      "method": "GET",
+      "endpoint": "/v1/payments/reconcile",
+      "statusCode": 200
+    },
+    {
+      "requestId": "shopsphere-file-a-004",
+      "timestamp": "2026-12-19T16:45:00.000Z",
+      "sourceServiceId": "checkout-web",
+      "targetServiceId": "payment-v2",
+      "method": "POST",
+      "endpoint": "/v2/payments/charge",
+      "statusCode": 201
+    }
+  ]
+}

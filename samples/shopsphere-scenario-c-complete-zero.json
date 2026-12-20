@@ -1,0 +1,10 @@
+{
+  "project": "shopsphere",
+  "environment": "staging",
+  "monitoringSource": "api-gateway-post-migration",
+  "observationStart": "2026-12-05T00:00:00.000Z",
+  "observationEnd": "2026-12-20T00:00:00.000Z",
+  "coveredServiceIds": ["payment-v1"],
+  "coverageComplete": true,
+  "records": []
+}

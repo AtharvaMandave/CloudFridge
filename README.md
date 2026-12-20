@@ -70,11 +70,21 @@ See [docs/architecture.md](docs/architecture.md) for detailed module responsibil
 | `npm run format`       | Format codebase with Prettier                             |
 | `npm run format:check` | Check formatting without modifying files                  |
 | `npm run verify`       | Run `typecheck`, `lint`, `test`, and `build` sequentially |
+| `npm run demo:service` | Start standalone ShopSphere Express demo gateway (`4100`) |
+| `npm run demo:traffic` | Send real HTTP requests & export SunsetOps JSON logs      |
+
+## Documentation
+
+- [Architecture Overview](docs/architecture.md)
+- [Dependency Graph & Impact Analysis](docs/dependency-graph.md)
+- [Traffic Ingestion & Monitoring Coverage](docs/traffic-and-coverage.md)
+- [Retirement Assessment Engine](docs/retirement-assessment.md)
+- [ShopSphere Demo Scenarios & Reproduction Guide](docs/demo-scenarios.md)
 
 ## Health Endpoint
 
 `GET /api/health`
 
-Returns HTTP `200` (`status: "ok"`) when MongoDB is connected, or HTTP `503` (`status: "degraded"`) when MongoDB is not connected, along with database state, service version, environment, timestamp, and process uptime.
+Returns HTTP `200` (`status: "ok", db: "connected"`) when MongoDB is connected, or HTTP `500` (`status: "error"`) when MongoDB is not connected, along with database state, service version, environment, timestamp, and process uptime.
 
 # CloudFridge

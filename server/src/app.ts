@@ -3,18 +3,31 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { createErrorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFoundHandler';
+import { createRateLimiter, type RateLimitOptions } from './middleware/rateLimit';
 import { createRequestLogger } from './middleware/requestLogger';
+import { sanitizeInput } from './middleware/sanitizeInput';
 import { createApiRouter } from './routes';
+import type { AssessmentSnapshotStore } from './services/assessment.service';
+import type { CoverageDataStore } from './services/coverage.service';
 import type { GraphDataLoader } from './services/dependencyGraph.service';
+import type { TaskDataStore } from './services/task.service';
+import type { TrafficDataStore } from './services/traffic.service';
 import type { DatabaseHealth } from './utils/db';
 import { createLogger, type Logger } from './utils/logger';
+import { MAX_IMPORT_PAYLOAD_LIMIT } from './validation';
 
 export interface CreateAppOptions {
   environment?: string;
   clientOrigin?: string;
   logger?: Logger;
+  rateLimit?: Partial<RateLimitOptions>;
   getDbHealth?: () => DatabaseHealth;
   graphDataLoader?: GraphDataLoader;
+  trafficDataStore?: TrafficDataStore;
+  coverageDataStore?: CoverageDataStore;
+  assessmentSnapshotStore?: AssessmentSnapshotStore;
+  taskDataStore?: TaskDataStore;
+  getNow?: () => Date;
 }
 
 /**
@@ -31,19 +44,49 @@ export function createApp(options: CreateAppOptions = {}): Express {
       pretty: environment === 'development',
     });
 
+  const allowedOrigins = new Set(
+    clientOrigin
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  );
+
   const app = express();
 
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(
     cors({
-      origin: clientOrigin.split(',').map((origin) => origin.trim()),
+      origin: (requestOrigin, callback) => {
+        // Allow same-origin / server-to-server requests with no Origin header
+        if (!requestOrigin || allowedOrigins.has(requestOrigin)) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
       credentials: true,
     }),
   );
-  app.use(express.json({ limit: '1mb' }));
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json({ limit: MAX_IMPORT_PAYLOAD_LIMIT }));
+  app.use(express.urlencoded({ extended: true, limit: MAX_IMPORT_PAYLOAD_LIMIT }));
+  app.use(sanitizeInput);
   app.use(createRequestLogger(logger));
+
+  const rateLimitWindowMs =
+    options.rateLimit?.windowMs ?? Number(process.env.RATE_LIMIT_WINDOW_MS ?? 15 * 60 * 1000);
+  const rateLimitMaxRequests =
+    options.rateLimit?.maxRequests ?? Number(process.env.RATE_LIMIT_MAX_REQUESTS ?? 300);
+
+  app.use(
+    '/api',
+    createRateLimiter({
+      windowMs: rateLimitWindowMs,
+      maxRequests: rateLimitMaxRequests,
+      enabled: options.rateLimit?.enabled ?? environment !== 'test',
+      skipPaths: ['/health'],
+    }),
+  );
 
   app.use(
     '/api',
@@ -51,6 +94,11 @@ export function createApp(options: CreateAppOptions = {}): Express {
       environment,
       getDbHealth: options.getDbHealth,
       graphDataLoader: options.graphDataLoader,
+      trafficDataStore: options.trafficDataStore,
+      coverageDataStore: options.coverageDataStore,
+      assessmentSnapshotStore: options.assessmentSnapshotStore,
+      taskDataStore: options.taskDataStore,
+      getNow: options.getNow,
       logger,
     }),
   );
