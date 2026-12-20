@@ -42,7 +42,7 @@ test.describe('SunsetOps end-to-end decommissioning workflows', () => {
     await expect(page.locator('#global-project-select')).toHaveValue('shopsphere');
     await expect(page.locator('#global-env-select')).toHaveValue('production');
 
-    await page.getByRole('link', { name: 'Retirement Assessment' }).click();
+    await page.getByRole('link', { name: 'Retirement Assessment', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Retirement Assessment' })).toBeVisible();
 
     await page.locator('#assess-service').selectOption('payment-v1');
@@ -50,7 +50,7 @@ test.describe('SunsetOps end-to-end decommissioning workflows', () => {
 
     await expect(page.getByText('BLOCKED', { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/Blocking Conditions/i)).toBeVisible();
-    await expect(page.getByText(/mobile-app-v1|legacy-partner-checkout/i).first()).toBeVisible();
+    await expect(page.getByText(/external-partner-pos/i).first()).toBeVisible();
   });
 
   test('2. Evaluates notification-service and reports INSUFFICIENT_EVIDENCE for incomplete coverage', async ({
@@ -59,7 +59,7 @@ test.describe('SunsetOps end-to-end decommissioning workflows', () => {
     await page.getByRole('button', { name: 'Load Sample Project' }).click();
     await expect(page.getByText(/Loaded sample project shopsphere/i)).toBeVisible();
 
-    await page.getByRole('link', { name: 'Retirement Assessment' }).click();
+    await page.getByRole('link', { name: 'Retirement Assessment', exact: true }).click();
     await page.locator('#assess-service').selectOption('notification-service');
     await page.getByRole('button', { name: 'Run Assessment' }).click();
 
@@ -74,13 +74,13 @@ test.describe('SunsetOps end-to-end decommissioning workflows', () => {
     await expect(page.getByText(/Loaded sample project shopsphere/i)).toBeVisible();
 
     // Remove both declared dependencies targeting payment-v1 via Services page
-    await page.getByRole('link', { name: 'Projects & Services' }).click();
-    await expect(page.getByRole('heading', { name: 'Projects & Services' })).toBeVisible();
+    await page.getByRole('link', { name: 'Projects & Services', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Projects & Service Registry' })).toBeVisible();
 
     await page
       .getByRole('button', { name: 'Remove dependency mobile-app-v1 to payment-v1' })
       .click();
-    await page.getByRole('button', { name: 'Remove Dependency' }).click();
+    await page.getByRole('button', { name: 'Remove Dependency', exact: true }).click();
     await expect(
       page.getByRole('button', { name: 'Remove dependency mobile-app-v1 to payment-v1' }),
     ).toHaveCount(0);
@@ -88,14 +88,14 @@ test.describe('SunsetOps end-to-end decommissioning workflows', () => {
     await page
       .getByRole('button', { name: 'Remove dependency refund-worker to payment-v1' })
       .click();
-    await page.getByRole('button', { name: 'Remove Dependency' }).click();
+    await page.getByRole('button', { name: 'Remove Dependency', exact: true }).click();
     await expect(
       page.getByRole('button', { name: 'Remove dependency refund-worker to payment-v1' }),
     ).toHaveCount(0);
 
     // Switch workspace environment to staging and upload Scenario C zero-traffic complete coverage
     await page.locator('#global-env-select').selectOption('staging');
-    await page.getByRole('link', { name: 'Traffic Explorer' }).click();
+    await page.getByRole('link', { name: 'Traffic Explorer', exact: true }).click();
 
     const scenarioCJson = readFileSync(
       path.resolve(process.cwd(), 'samples', 'shopsphere-scenario-c-complete-zero.json'),
@@ -106,7 +106,7 @@ test.describe('SunsetOps end-to-end decommissioning workflows', () => {
     await expect(page.getByText(/Coverage Established:\s*Yes/i)).toBeVisible();
 
     // Run assessment across the matching complete 15-day staging window (2026-12-05 .. 2026-12-19)
-    await page.getByRole('link', { name: 'Retirement Assessment' }).click();
+    await page.getByRole('link', { name: 'Retirement Assessment', exact: true }).click();
     await page.locator('#assess-service').selectOption('payment-v1');
     await page.locator('#assess-start').fill('2026-12-05');
     await page.locator('#assess-end').fill('2026-12-19');
@@ -123,7 +123,7 @@ test.describe('SunsetOps end-to-end decommissioning workflows', () => {
     await page.getByRole('button', { name: 'Load Sample Project' }).click();
     await expect(page.getByText(/Loaded sample project shopsphere/i)).toBeVisible();
 
-    await page.getByRole('link', { name: 'Traffic Explorer' }).click();
+    await page.getByRole('link', { name: 'Traffic Explorer', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Traffic Explorer' })).toBeVisible();
 
     // Step A: Client-side malformed JSON rejection

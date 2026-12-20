@@ -1,6 +1,6 @@
 # Dependency Graph & Impact Analysis
 
-This document describes the pure TypeScript dependency graph and removal-impact analysis module implemented in [dependencyGraph.ts](file:///d:/cloudfridge/server/src/analysis/dependencyGraph.ts).
+This document describes the pure TypeScript dependency graph and removal-impact analysis module implemented in [dependencyGraph.ts](../server/src/analysis/dependencyGraph.ts).
 
 ## Edge Direction & Semantics
 

@@ -4,7 +4,7 @@ This document explains the Phase 4 traffic import validation strategy, MongoDB a
 
 ## 1. JSON Traffic Import Validation Strategy
 
-Implemented in [trafficImport.schema.ts](file:///d:/cloudfridge/server/src/validation/trafficImport.schema.ts) and [trafficImportValidation.ts](file:///d:/cloudfridge/server/src/analysis/trafficImportValidation.ts).
+Implemented in [trafficImport.schema.ts](../server/src/validation/trafficImport.schema.ts) and [trafficImportValidation.ts](../server/src/analysis/trafficImportValidation.ts).
 
 SunsetOps uses a **two-tier validation pipeline**:
 
@@ -28,7 +28,7 @@ SunsetOps uses a **two-tier validation pipeline**:
 
 ## 2. MongoDB Aggregation Queries
 
-Implemented in `buildServiceTrafficAggregationPipeline` inside [traffic.service.ts](file:///d:/cloudfridge/server/src/services/traffic.service.ts).
+Implemented in `buildServiceTrafficAggregationPipeline` inside [traffic.service.ts](../server/src/services/traffic.service.ts).
 
 A single `TrafficLog.aggregate(...)` call combines a selective `$match` stage with `$facet`:
 
@@ -37,7 +37,7 @@ A single `TrafficLog.aggregate(...)` call combines a selective `$match` stage wi
 3. **`$facet.perConsumer`**: `$group` by `consumerId` (defaulting null to `'unknown'`) computing `requestCount`, `errorCount`, `lastSeenAt`, distinct `methods`, and distinct `endpoints`, sorted by `requestCount` descending.
 4. **`$facet.dailyTrends`**: `$group` by UTC calendar day (`$dateToString` `%Y-%m-%d`) computing daily `requestCount` and `errorCount`, sorted chronologically.
 
-After aggregation, [consumerClassification.ts](file:///d:/cloudfridge/server/src/analysis/consumerClassification.ts) cross-references `Service` and `Dependency` (`dependencyId === targetServiceId`) in two batched `.lean()` queries to separate runtime callers into:
+After aggregation, [consumerClassification.ts](../server/src/analysis/consumerClassification.ts) cross-references `Service` and `Dependency` (`dependencyId === targetServiceId`) in two batched `.lean()` queries to separate runtime callers into:
 
 - `declared_consumer`
 - `undeclared_consumer` (registered service with no declared `Dependency` edge)
@@ -45,7 +45,7 @@ After aggregation, [consumerClassification.ts](file:///d:/cloudfridge/server/src
 
 ## 3. Monitoring Coverage Analysis
 
-Implemented in [monitoringCoverage.ts](file:///d:/cloudfridge/server/src/analysis/monitoringCoverage.ts).
+Implemented in [monitoringCoverage.ts](../server/src/analysis/monitoringCoverage.ts).
 
 - **Environment, Project & Window Isolation**: excludes records from other environments/projects or completely outside `[windowStart, windowEnd]`, reporting exclusion counts in `diagnostics`.
 - **Interval Clamping & Merging**: clamps `status === 'complete'` spans to `[windowStart, windowEnd]`, sorts them by start timestamp, and merges overlapping or contiguous intervals in `O(k log k)` time.

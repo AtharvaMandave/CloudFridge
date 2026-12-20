@@ -1,6 +1,6 @@
 # Retirement Assessment Engine
 
-This document describes the Phase 5 retirement assessment decision engine implemented in [assessmentEngine.ts](file:///d:/cloudfridge/server/src/analysis/assessmentEngine.ts) and exposed via `/api/assessments`.
+This document describes the Phase 5 retirement assessment decision engine implemented in [assessmentEngine.ts](../server/src/analysis/assessmentEngine.ts) and exposed via `/api/assessments`.
 
 ## Deterministic Decision Rules
 
