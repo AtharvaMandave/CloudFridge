@@ -286,4 +286,4 @@ Static screenshot image captures are not committed to this repository; live inte
 
 ## 19. AI-Assisted Development Experience
 
-Development workflows using Frigga's **Code0** IDE extension are tracked separately in [docs/code0-usage.md](docs/code0-usage.md), which provides structured placeholders for genuine author-recorded Code0 prompts, debugging reviews, and verification notes without fabricating unrecorded sessions.
+Initial architectural review and scope refinement using Frigga's **Code0** VS Code extension (exported 18 December 2026 transcript) are documented in [docs/code0-usage.md](docs/code0-usage.md), covering modular monolith boundaries, API/data model refinement, deterministic retirement rules over numeric scoring, and 72-hour MVP scope trade-offs.
